@@ -206,7 +206,9 @@ class PackageBuilder(ABC):
                     cache_dir = self.paths.get_beautify_cache_dir(cache_name) / "img"
                     if cache_dir.exists():
                         logger.debug(f"应用美化: {display_name}")
-                        copy_directory(cache_dir, self.img_path)
+                        copy_directory(
+                            cache_dir, self.img_path, case_insensitive=True
+                        )
                         applied.append(display_name)
                     else:
                         logger.warning(f"美化资源不存在: {cache_dir}")

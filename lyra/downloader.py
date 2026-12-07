@@ -319,6 +319,6 @@ class GamePreparer:
         if img_src:
             img_dest = target_dir / "img"
             logger.debug(f"合并图片包: {img_src} -> {img_dest}")
-            copy_directory(img_src, img_dest)
+            copy_directory(img_src, img_dest, case_insensitive=True)
         else:
             logger.warning("未找到图片包中的img目录")

@@ -14,6 +14,7 @@ from .config_loader import load_build_config, get_config_loader, ModloaderModCon
 from .utils import (
     download_file,
     extract_tar_gz,
+    copy_directory,
     safe_remove,
     safe_move,
     get_gitgud_commit_hash,
@@ -142,7 +143,7 @@ class ResourceWarmer:
         for pack in self.DOLP_PACKS["besc"]:
             src_dir = self.paths.temp_dir / f"dolp-{pack}" / "img"
             if src_dir.exists():
-                self._copy_directory(src_dir, dest_dir)
+                copy_directory(src_dir, dest_dir, case_insensitive=True)
 
         # 处理大小写问题
         self._fix_besc_case_issues(dest_dir)
@@ -161,7 +162,7 @@ class ResourceWarmer:
         for pack in self.DOLP_PACKS["hikari"]:
             src_dir = self.paths.temp_dir / f"dolp-{pack}" / "img"
             if src_dir.exists():
-                self._copy_directory(src_dir, dest_dir)
+                copy_directory(src_dir, dest_dir, case_insensitive=True)
 
         # 删除问题文件
         safe_remove(dest_dir / "hair" / "fringe" / "Messy curls")
@@ -181,7 +182,7 @@ class ResourceWarmer:
         for pack in self.DOLP_PACKS["goose"]:
             src_dir = self.paths.temp_dir / f"dolp-{pack}" / "img"
             if src_dir.exists():
-                self._copy_directory(src_dir, dest_dir)
+                copy_directory(src_dir, dest_dir, case_insensitive=True)
 
         logger.info("  Goose: 处理完成")
 
@@ -198,7 +199,7 @@ class ResourceWarmer:
         for pack in self.DOLP_PACKS["ucb"]:
             src_dir = self.paths.temp_dir / f"dolp-{pack}" / "img"
             if src_dir.exists():
-                self._copy_directory(src_dir, dest_dir)
+                copy_directory(src_dir, dest_dir, case_insensitive=True)
 
         # 删除问题文件
         safe_remove(
@@ -277,12 +278,3 @@ class ResourceWarmer:
         # 下载 mod 文件
         download_file(asset.url, dest_path, quiet=True)
         logger.info(f"  {display_name}: 下载完成 ({asset.version})")
-
-    def _copy_directory(self, src: Path, dest: Path):
-        """复制目录内容"""
-        for item in src.rglob("*"):
-            if item.is_file():
-                rel_path = item.relative_to(src)
-                dest_path = dest / rel_path
-                dest_path.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(item, dest_path)

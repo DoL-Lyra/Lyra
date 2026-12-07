@@ -142,7 +142,95 @@ def extract_tar_gz(tar_path: Path, dest_dir: Path, strip_components: int = 0) ->
     return dest_dir
 
 
-def copy_directory(src: Path, dest: Path, overwrite: bool = True):
+def _get_dir_index(
+    directory: Path, cache: dict[Path, dict[str, str]]
+) -> dict[str, str]:
+    """
+    获取目录的小写名称索引（只在首次访问时构建）
+
+    Args:
+        directory: 目录路径
+        cache: 目录索引缓存
+
+    Returns:
+        小写名称 -> 实际名称 的映射
+    """
+    index = cache.get(directory)
+    if index is None:
+        index = {}
+        if directory.is_dir():
+            for child in directory.iterdir():
+                index[child.name.lower()] = child.name
+        cache[directory] = index
+    return index
+
+
+def _resolve_case_insensitive(
+    base: Path,
+    parts: tuple[str, ...],
+    cache: dict[Path, dict[str, str]],
+) -> Path:
+    """
+    逐级解析目标路径，避免产生仅大小写不同的重复条目
+
+    中间目录若已存在大小写不同的同名目录则复用；最后一层若存在仅大小写
+    不同的同名项（文件或目录），删除旧项并按源文件的名称写入。
+
+    Args:
+        base: 目标根目录
+        parts: 源相对路径的分量
+        cache: 目录索引缓存
+
+    Returns:
+        最终写入路径
+    """
+    current = base
+
+    for index, part in enumerate(parts):
+        is_last = index == len(parts) - 1
+        dir_index = _get_dir_index(current, cache)
+        existing = dir_index.get(part.lower())
+
+        if existing is None:
+            dir_index[part.lower()] = part
+            target = current / part
+            if not is_last:
+                target.mkdir(parents=True, exist_ok=True)
+                _get_dir_index(target, cache)
+            current = target
+            continue
+
+        target = current / existing
+
+        if is_last:
+            if existing != part or target.is_dir():
+                # 仅大小写不同或类型冲突：删除旧项，按源名称写入
+                logger.debug(f"覆盖大小写/类型冲突项: {target} -> {part}")
+                safe_remove(target)
+                dir_index[part.lower()] = part
+                return current / part
+            return target
+
+        # 中间目录：复用已有目录；若同名项是文件则替换为目录
+        if not target.is_dir():
+            logger.debug(f"目录被文件占用，替换: {target}")
+            safe_remove(target)
+            dir_index[part.lower()] = part
+            target = current / part
+            target.mkdir(parents=True, exist_ok=True)
+            _get_dir_index(target, cache)
+
+        current = target
+
+    return current
+
+
+def copy_directory(
+    src: Path,
+    dest: Path,
+    overwrite: bool = True,
+    case_insensitive: bool = False,
+):
     """
     复制目录内容
 
@@ -150,13 +238,23 @@ def copy_directory(src: Path, dest: Path, overwrite: bool = True):
         src: 源目录
         dest: 目标目录
         overwrite: 是否覆盖已存在的文件
+        case_insensitive: 是否以大小写不敏感方式匹配目标路径，
+            避免目标目录中同时存在仅大小写不同的同名文件/目录
     """
     logger.debug(f"复制目录: {src} -> {dest}")
+
+    cache: dict[Path, dict[str, str]] = {}
 
     for item in src.rglob("*"):
         if item.is_file():
             rel_path = item.relative_to(src)
-            dest_path = dest / rel_path
+
+            if case_insensitive:
+                dest_path = _resolve_case_insensitive(
+                    dest, rel_path.parts, cache
+                )
+            else:
+                dest_path = dest / rel_path
 
             if dest_path.exists() and not overwrite:
                 continue

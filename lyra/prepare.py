@@ -452,7 +452,7 @@ class GamePreparer:
 
         if img_src:
             img_dest = target_dir / "img"
-            copy_directory(img_src, img_dest)
+            copy_directory(img_src, img_dest, case_insensitive=True)
             logger.debug(f"  合并图片包: {img_src} -> {img_dest}")
 
         # 清理

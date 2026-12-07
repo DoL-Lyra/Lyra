@@ -145,6 +145,11 @@ python main.py build --tag v0.5.7.9-5.0.2a-0112 apk  # 仅APK
 - DoL+ 图包：dolp、b3s、kaervek、dolp_b3s、b3s_hikfem、goosefem 等
 - AU 变体：female、male、androgynous
 
+**大小写重名合并**：多个图包逐层合并时，若目标位置已存在仅大小写不同的同名文件或目录（如
+`Shoulder.png` 与 `shoulder.png`、`Messy curls/` 与 `messy curls/`），会直接覆盖旧项而不是
+同时保留两份，避免打包后在 Windows/Android 上互相覆盖。该逻辑仅作用于图片资源合并链路，
+其余目录复制保持原行为。
+
 ### 3. 配置驱动的组合管理
 
 所有 MOD 组合通过 `config/combinations.toml` 定义：
