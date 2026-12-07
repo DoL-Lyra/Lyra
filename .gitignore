@@ -52,6 +52,7 @@ build/
 
 my.secrets
 .vscode
+.codebuddy
 DoL-ModLoader*
 tests/
 !lyra/tests/
